@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  VIEWER
+  ANALYST
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RecordType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id             String            @id @default(uuid())
+  name           String
+  email          String            @unique
+  passwordHash   String
+  role           Role
+  status         UserStatus        @default(ACTIVE)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  recordsCreated FinancialRecord[] @relation("CreatedBy")
+  recordsUpdated FinancialRecord[] @relation("UpdatedBy")
+}
+
+model FinancialRecord {
+  id          String     @id @default(uuid())
+  amount      Decimal
+  type        RecordType
+  category    String
+  recordDate  DateTime
+  notes       String?
+  isDeleted   Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  createdById String
+  updatedById String?
+  createdBy   User       @relation("CreatedBy", fields: [createdById], references: [id])
+  updatedBy   User?      @relation("UpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([type, category, recordDate])
+  @@index([recordDate])
+  @@index([isDeleted])
+}
